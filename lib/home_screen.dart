@@ -1,11 +1,9 @@
 import 'app_theme.dart';
-import 'widgets/spending_overview.dart';
 import 'widgets/coin_mascot.dart';
 import 'history_screen.dart';
 import 'statistics_screen.dart';
 import 'budget_screen.dart';
 import 'profile_screen.dart';
-import 'models/budget_model.dart';
 import 'package:flutter/material.dart';
 import 'registration_screen.dart';
 import 'add_transaction_screen.dart';
@@ -130,17 +128,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final finances = context.watch<TransactionsModel>();
-    final transactions = finances.transactions.take(5).toList();
+    final transactions = finances.transactions.take(3).toList();
     final settings = AppSettings.of(context);
     final colors = Theme.of(context).colorScheme;
     final userName = ScopedModel.of<UserModel>(
       context,
       rebuildOnChange: true,
     ).name;
-    final now = DateTime.now();
-    final month = DateTime(now.year, now.month);
-    final limit = context.watch<BudgetModel>().limitFor(month);
-    final spent = finances.expensesFor(month);
 
     return PopScope(
       canPop: _selectedIndex == 0,
@@ -334,65 +328,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 20),
-                      Card(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(22),
-                          onTap: () => _selectTab(3),
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.savings_outlined,
-                                      color: colors.primary,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        settings.text('Monthly budget'),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                    const Icon(Icons.chevron_right, size: 20),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  limit == null
-                                      ? settings.text(
-                                          'Set a budget for this month',
-                                        )
-                                      : '${settings.text(spent > limit ? 'Over budget' : 'Remaining')}: ${settings.formatMoney((limit - spent).abs())}',
-                                  style: TextStyle(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                                if (limit != null) ...[
-                                  const SizedBox(height: 14),
-                                  LinearProgressIndicator(
-                                    value: (spent / limit).clamp(0.0, 1.0),
-                                    minHeight: 7,
-                                    borderRadius: BorderRadius.circular(8),
-                                    color: spent > limit
-                                        ? colors.error
-                                        : colors.primary,
-                                    backgroundColor:
-                                        colors.surfaceContainerHighest,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      SpendingOverview(onTap: () => _selectTab(2)),
                       const SizedBox(height: 26),
                       Text(
                         settings.text('Recent Transactions'),

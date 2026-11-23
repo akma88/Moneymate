@@ -9,6 +9,7 @@ import 'app_theme.dart';
 import 'home_screen.dart';
 import 'models/settings_model.dart';
 import 'models/budget_model.dart';
+import 'models/savings_model.dart';
 import 'models/transactions_model.dart';
 import 'models/user_model.dart';
 
@@ -39,6 +40,7 @@ class _MoneyMateAppState extends State<MoneyMateApp> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => SavingsModel(widget.preferences)),
         ChangeNotifierProvider(create: (_) => BudgetModel(widget.preferences)),
         ChangeNotifierProvider(
           create: (_) => TransactionsModel(widget.preferences),
