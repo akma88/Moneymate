@@ -1,4 +1,5 @@
 import 'app_theme.dart';
+import 'savings_screen.dart';
 import 'widgets/coin_mascot.dart';
 import 'history_screen.dart';
 import 'statistics_screen.dart';
@@ -328,6 +329,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 20),
+                      const SavingsHomeCard(),
                       const SizedBox(height: 26),
                       Text(
                         settings.text('Recent Transactions'),

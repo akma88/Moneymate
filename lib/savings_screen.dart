@@ -284,6 +284,13 @@ class _GoalCard extends StatelessWidget {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+            if (goal.deadline != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '${s.text('Deadline')}: ${MaterialLocalizations.of(context).formatMediumDate(goal.deadline!)}',
+                ),
+              ),
             const SizedBox(height: 16),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: goal.progress),
@@ -366,6 +373,7 @@ class _GoalEditorState extends State<_GoalEditor> {
     text: widget.goal?.saved.toString() ?? '0',
   );
   late int _style = widget.goal?.style ?? 0;
+  late DateTime? _deadline = widget.goal?.deadline;
   bool _busy = false;
   @override
   void dispose() {
@@ -394,6 +402,7 @@ class _GoalEditorState extends State<_GoalEditor> {
                 target: _number(_target.text),
                 saved: _number(_saved.text),
                 style: _style,
+                deadline: _deadline,
               ),
             ),
     );
@@ -505,6 +514,45 @@ class _GoalEditorState extends State<_GoalEditor> {
                   ),
                   if (!widget.contribution)
                     amount(_saved, 'Already saved', 'goal-saved', zero: true),
+                  if (!widget.contribution) ...[
+                    OutlinedButton.icon(
+                      key: const ValueKey('goal-deadline'),
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              final now = DateUtils.dateOnly(DateTime.now());
+                              final selected = await showDatePicker(
+                                context: context,
+                                initialDate: _deadline ?? now,
+                                firstDate:
+                                    _deadline != null &&
+                                        _deadline!.isBefore(now)
+                                    ? _deadline!
+                                    : now,
+                                lastDate: DateTime(now.year + 100, 12, 31),
+                              );
+                              if (selected != null && mounted) {
+                                setState(() => _deadline = selected);
+                              }
+                            },
+                      icon: const Icon(Icons.event_outlined),
+                      label: Text(
+                        _deadline == null
+                            ? s.text('Set deadline (optional)')
+                            : MaterialLocalizations.of(
+                                context,
+                              ).formatMediumDate(_deadline!),
+                      ),
+                    ),
+                    if (_deadline != null)
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() => _deadline = null),
+                        child: Text(s.text('Remove deadline')),
+                      ),
+                    const SizedBox(height: 16),
+                  ],
                   Text(
                     s.text(
                       'Goals track savings separately and do not change your balance.',
@@ -526,6 +574,73 @@ class _GoalEditorState extends State<_GoalEditor> {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SavingsHomeCard extends StatelessWidget {
+  const SavingsHomeCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppSettings.of(context);
+    final goal = context.watch<SavingsModel>().nearestGoal;
+    return Card(
+      child: InkWell(
+        key: const ValueKey('home-savings'),
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => openSavings(context),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.savings_outlined,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      s.text('Savings goals'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (goal == null)
+                Text(s.text('Create a goal and watch your progress grow'))
+              else ...[
+                Text(goal.name, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(
+                  '${s.formatMoney(goal.saved)} / ${s.formatMoney(goal.target)}',
+                ),
+                if (!s.hideAmounts) ...[
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(
+                    value: goal.progress,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Text(
+                  '${s.text('Remaining')}: ${s.formatMoney(goal.target - goal.saved)}',
+                ),
+                if (goal.deadline != null)
+                  Text(
+                    '${s.text('Deadline')}: ${MaterialLocalizations.of(context).formatMediumDate(goal.deadline!)}',
+                  ),
+              ],
+            ],
           ),
         ),
       ),

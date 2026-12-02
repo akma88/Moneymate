@@ -1,6 +1,9 @@
 // App-owned labels; stored transaction categories remain language independent.
 const appTranslations = <String, Map<String, String>>{
   "ru": {
+    "Set deadline (optional)": "Указать срок (необязательно)",
+    "Remove deadline": "Убрать срок",
+    "Deadline": "Срок",
     "Savings goals": "Цели накоплений",
     "Make room for your dreams": "Ближе к мечте с каждым шагом",
     "{count} goals in progress": "Активных целей: {count}",
@@ -243,6 +246,9 @@ const appTranslations = <String, Map<String, String>>{
         "Создавая аккаунт, вы соглашаетесь ответственно использовать MoneyMate.",
   },
   "kk": {
+    "Set deadline (optional)": "Мерзімін белгілеу (міндетті емес)",
+    "Remove deadline": "Мерзімді алып тастау",
+    "Deadline": "Мерзімі",
     "Savings goals": "Жинақ мақсаттары",
     "Make room for your dreams": "Арманыңызға бір қадам жақын",
     "{count} goals in progress": "Белсенді мақсаттар: {count}",

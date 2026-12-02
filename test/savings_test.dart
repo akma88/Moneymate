@@ -13,6 +13,83 @@ import 'package:moneymate/savings_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'Deadlines persist through contributions; nearest active goal is selected',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final model = SavingsModel(prefs);
+      await model.save(
+        const SavingsGoal(
+          id: 'no-date',
+          name: 'Laptop',
+          target: 100,
+          saved: 90,
+        ),
+      );
+      await model.save(
+        SavingsGoal(
+          id: 'later',
+          name: 'Trip',
+          target: 200,
+          deadline: DateTime(2027, 6, 1),
+        ),
+      );
+      await model.save(
+        SavingsGoal(
+          id: 'soon',
+          name: 'Car',
+          target: 100,
+          deadline: DateTime(2027, 2, 1),
+        ),
+      );
+      expect(model.nearestGoal!.id, 'soon');
+      await model.contribute('soon', 50);
+      expect(SavingsModel(prefs).nearestGoal!.deadline, DateTime(2027, 2, 1));
+      await model.contribute('soon', 50);
+      expect(model.nearestGoal!.id, 'later');
+      await model.save(
+        const SavingsGoal(id: 'later', name: 'Trip', target: 200),
+      );
+      expect(
+        SavingsModel(prefs).goals.firstWhere((g) => g.id == 'later').deadline,
+        isNull,
+      );
+      expect(model.nearestGoal!.id, 'no-date');
+    },
+  );
+
+  testWidgets('Home goal opens savings and respects hidden amounts', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'hide_amounts': true});
+    final prefs = await SharedPreferences.getInstance();
+    await SavingsModel(prefs).save(
+      SavingsGoal(
+        id: '1',
+        name: 'My trip',
+        target: 200,
+        saved: 25,
+        deadline: DateTime(2027, 2, 1),
+      ),
+    );
+    await tester.pumpWidget(MoneyMateApp(preferences: prefs));
+    await tester.ensureVisible(find.byKey(const ValueKey('home-savings')));
+    await tester.pumpAndSettle();
+    expect(find.text('My trip'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SavingsHomeCard),
+        matching: find.byType(LinearProgressIndicator),
+      ),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('home-savings')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SavingsScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final language in ['ru', 'kk']) {
     for (final brightness in Brightness.values) {
       testWidgets('Goals fit narrow screens: $language $brightness', (
@@ -115,7 +192,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('goal-name')), 'Laptop');
       await tester.enterText(find.byKey(const ValueKey('goal-target')), '-1');
-      await tester.ensureVisible(find.text('Save goal'));
+      await tester.dragUntilVisible(
+        find.text('Save goal'),
+        find.byType(ListView).last,
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save goal'));
       await tester.pumpAndSettle();
       expect(find.text('Enter a positive amount'), findsOneWidget);
@@ -123,7 +205,12 @@ void main() {
         find.byKey(const ValueKey('goal-target')),
         '100,50',
       );
-      await tester.ensureVisible(find.text('Save goal'));
+      await tester.dragUntilVisible(
+        find.text('Save goal'),
+        find.byType(ListView).last,
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save goal'));
       await tester.pumpAndSettle();
       expect(model.goals.single.target, 100.5);

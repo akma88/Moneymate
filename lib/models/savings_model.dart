@@ -9,12 +9,14 @@ class SavingsGoal {
     required this.target,
     this.saved = 0,
     this.style = 0,
+    this.deadline,
   });
   final String id;
   final String name;
   final double target;
   final double saved;
   final int style;
+  final DateTime? deadline;
   double get progress => (saved / target).clamp(0.0, 1.0);
   bool get completed => saved >= target;
   Map<String, dynamic> toJson() => {
@@ -23,6 +25,7 @@ class SavingsGoal {
     'target': target,
     'saved': saved,
     'style': style,
+    'deadline': deadline?.toIso8601String(),
   };
   bool get isValid =>
       id.isNotEmpty &&
@@ -49,6 +52,9 @@ class SavingsModel extends ChangeNotifier {
             target: (row['target'] as num).toDouble(),
             saved: (row['saved'] as num).toDouble(),
             style: row['style'] as int,
+            deadline: row['deadline'] == null
+                ? null
+                : DateTime.parse(row['deadline'] as String),
           );
           if (goal.isValid && !_goals.any((g) => g.id == goal.id)) {
             _goals.add(goal);
@@ -65,6 +71,22 @@ class SavingsModel extends ChangeNotifier {
   List<SavingsGoal> _goals = [];
   Future<void> _pending = Future.value();
   List<SavingsGoal> get goals => List.unmodifiable(_goals);
+
+  SavingsGoal? get nearestGoal {
+    final active = _goals.where((g) => !g.completed).toList()
+      ..sort((a, b) {
+        if (a.deadline != null && b.deadline != null) {
+          final result = a.deadline!.compareTo(b.deadline!);
+          if (result != 0) return result;
+        } else if (a.deadline != null) {
+          return -1;
+        } else if (b.deadline != null) {
+          return 1;
+        }
+        return b.progress.compareTo(a.progress);
+      });
+    return active.isEmpty ? null : active.first;
+  }
 
   Future<void> _change(List<SavingsGoal> Function() update) {
     final operation = _pending.then((_) async {
@@ -104,6 +126,7 @@ class SavingsModel extends ChangeNotifier {
       target: goal.target,
       saved: goal.saved + amount,
       style: goal.style,
+      deadline: goal.deadline,
     );
     if (!updated.isValid) throw ArgumentError('Invalid total');
     return _goals.map((g) => g.id == id ? updated : g).toList();
