@@ -1,6 +1,20 @@
 // App-owned labels; stored transaction categories remain language independent.
 const appTranslations = <String, Map<String, String>>{
   "ru": {
+    "Age": "Возраст",
+    "Enter an age from 1 to 120": "Введите возраст от 1 до 120",
+    "New password (optional)": "Новый пароль (необязательно)",
+    "Use 8–128 characters": "Используйте от 8 до 128 символов",
+    "Show password": "Показать пароль",
+    "Hide password": "Скрыть пароль",
+    "Confirm password": "Подтвердите пароль",
+    "Incorrect email or password": "Неверный email или пароль",
+    "Sign in": "Войти",
+    "The password protects profile sign-in only, not access to transactions. It cannot be recovered by email.":
+        "Пароль нужен только для входа в профиль и не закрывает доступ к операциям. Восстановить его по email нельзя.",
+    "The profile password does not lock the app or encrypt transactions. Use your device lock to restrict access.":
+        "Пароль профиля не блокирует приложение и не шифрует операции. Для ограничения доступа используйте блокировку устройства.",
+
     "Set deadline (optional)": "Указать срок (необязательно)",
     "Remove deadline": "Убрать срок",
     "Deadline": "Срок",
@@ -246,6 +260,20 @@ const appTranslations = <String, Map<String, String>>{
         "Создавая аккаунт, вы соглашаетесь ответственно использовать MoneyMate.",
   },
   "kk": {
+    "Age": "Жас",
+    "Enter an age from 1 to 120": "1 мен 120 аралығындағы жасты енгізіңіз",
+    "New password (optional)": "Жаңа құпиясөз (міндетті емес)",
+    "Use 8–128 characters": "8–128 таңба пайдаланыңыз",
+    "Show password": "Құпиясөзді көрсету",
+    "Hide password": "Құпиясөзді жасыру",
+    "Confirm password": "Құпиясөзді растаңыз",
+    "Incorrect email or password": "Email немесе құпиясөз қате",
+    "Sign in": "Кіру",
+    "The password protects profile sign-in only, not access to transactions. It cannot be recovered by email.":
+        "Құпиясөз тек профильге кіру үшін қажет, операцияларға қолжетімділікті шектемейді. Оны email арқылы қалпына келтіру мүмкін емес.",
+    "The profile password does not lock the app or encrypt transactions. Use your device lock to restrict access.":
+        "Профиль құпиясөзі қолданбаны бұғаттамайды және операцияларды шифрламайды. Қолжетімділікті шектеу үшін құрылғыны құлыптаңыз.",
+
     "Set deadline (optional)": "Мерзімін белгілеу (міндетті емес)",
     "Remove deadline": "Мерзімді алып тастау",
     "Deadline": "Мерзімі",

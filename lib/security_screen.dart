@@ -58,7 +58,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                   const SizedBox(height: 8),
                   Text(
                     s.text(
-                      'This is a local profile, without a password or biometric lock. Use your device lock to restrict access.',
+                      'The profile password does not lock the app or encrypt transactions. Use your device lock to restrict access.',
                     ),
                   ),
                 ],

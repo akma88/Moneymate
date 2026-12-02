@@ -52,6 +52,8 @@ class ProfileScreen extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(color: colors.onSurfaceVariant),
                       ),
+                      if (user.age != null)
+                        Text('${s.text('Age')}: ${user.age}'),
                       const SizedBox(height: 18),
                       FilledButton.tonalIcon(
                         onPressed: () =>
@@ -61,6 +63,8 @@ class ProfileScreen extends StatelessWidget {
                           s.text(
                             user.isSignedIn
                                 ? 'Edit profile'
+                                : user.hasPassword
+                                ? 'Sign in'
                                 : 'Create a profile',
                           ),
                         ),

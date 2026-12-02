@@ -179,6 +179,16 @@ void main() {
         find.byKey(const ValueKey('profile-email')),
         'invalid',
       );
+      await tester.enterText(find.byKey(const ValueKey('profile-age')), '21');
+      await tester.enterText(
+        find.byKey(const ValueKey('profile-password')),
+        'test-password',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('profile-password-confirm')),
+        'test-password',
+      );
+      await tester.ensureVisible(find.text('Save profile'));
       await tester.tap(find.text('Save profile'));
       await tester.pumpAndSettle();
       expect(find.text('Please enter a valid email'), findsOneWidget);
@@ -186,7 +196,11 @@ void main() {
         find.byKey(const ValueKey('profile-email')),
         'test@example.com',
       );
+      await tester.ensureVisible(find.text('Save profile'));
       await tester.tap(find.text('Save profile'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 3)),
+      );
       await tester.pumpAndSettle();
       expect(find.text('test@example.com'), findsOneWidget);
       await tester.scrollUntilVisible(

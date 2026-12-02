@@ -1,4 +1,6 @@
 import 'dart:ui' as ui;
+import 'dart:convert';
+import 'package:moneymate/widgets/profile_avatar.dart';
 import 'dart:typed_data';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +25,47 @@ class FakePhotoPicker extends ImagePickerPlatform {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Sign-out hides the saved photo and editing until sign-in', (
+    tester,
+  ) async {
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawColor(const Color(0xff00aa00), ui.BlendMode.src);
+    final picture = recorder.endRecording();
+    final photo = await tester.runAsync(() => picture.toImage(2, 2));
+    final bytes = await tester.runAsync(
+      () => photo!.toByteData(format: ui.ImageByteFormat.png),
+    );
+    photo!.dispose();
+    picture.dispose();
+    SharedPreferences.setMockInitialValues({
+      'profile_avatar': 'photo:${base64Encode(bytes!.buffer.asUint8List())}',
+      'user_profile': jsonEncode({'name': 'Aruzhan', 'active': true}),
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(MoneyMateApp(preferences: prefs));
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    final user = ScopedModel.of<UserModel>(
+      tester.element(find.byType(HomeScreen)),
+    );
+    final avatarPhoto = find.descendant(
+      of: find.byType(ProfileAvatar),
+      matching: find.byType(Image),
+    );
+    expect(avatarPhoto, findsOneWidget);
+    final saved = prefs.getString('profile_avatar');
+    await user.signOut();
+    await tester.pumpAndSettle();
+    expect(avatarPhoto, findsNothing);
+    expect(find.byKey(const ValueKey('change-avatar')), findsNothing);
+    expect(prefs.getString('profile_avatar'), saved);
+    expect(UserModel(prefs).isSignedIn, isFalse);
+    await user.register('Aruzhan');
+    await tester.pumpAndSettle();
+    expect(avatarPhoto, findsOneWidget);
+    expect(find.byKey(const ValueKey('change-avatar')), findsOneWidget);
+  });
   test('Avatar persists through profile edits and can be reset', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -99,6 +142,10 @@ void main() {
       ImagePickerPlatform.instance = picker;
       addTearDown(() => ImagePickerPlatform.instance = originalPicker);
       await tester.pumpWidget(const MoneyMateApp());
+      await ScopedModel.of<UserModel>(
+        tester.element(find.byType(HomeScreen)),
+      ).register('Aruzhan');
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('change-avatar')));
@@ -130,6 +177,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(320, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MoneyMateApp());
+    await ScopedModel.of<UserModel>(
+      tester.element(find.byType(HomeScreen)),
+    ).register('Aruzhan');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     final user = ScopedModel.of<UserModel>(

@@ -12,6 +12,13 @@ class ProfileAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = ScopedModel.of<UserModel>(context, rebuildOnChange: true);
     final s = AppSettings.of(context);
+    if (!user.isSignedIn) {
+      return const SizedBox(
+        width: 88,
+        height: 88,
+        child: _AvatarFace(avatar: null),
+      );
+    }
     return Semantics(
       button: true,
       label: s.text('Change avatar'),

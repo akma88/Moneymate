@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math';
+import 'package:cryptography/cryptography.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
@@ -24,6 +26,10 @@ class UserModel extends Model {
         _name = data['name'] as String?;
         _email = data['email'] as String?;
         _active = data['active'] as bool? ?? false;
+        final age = data['age'];
+        if (age is int && age >= 1 && age <= 120) _age = age;
+        _passwordHash = data['passwordHash'] as String?;
+        _passwordSalt = data['passwordSalt'] as String?;
       } on FormatException {
         // Ignore an invalid saved profile and use the default local profile.
       } on TypeError {
@@ -147,25 +153,104 @@ class UserModel extends Model {
   final SharedPreferences? _preferences;
   String? _name;
   String? _email;
+  int? _age;
+  String? _passwordHash;
+  String? _passwordSalt;
+  int? get age => _active ? _age : null;
+  bool get hasPassword => _passwordHash != null && _passwordSalt != null;
+  static final _passwordAlgorithm = Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: 600000,
+    bits: 256,
+  );
+
+  Future<String> _hashPassword(String password, String salt) async {
+    final key = await _passwordAlgorithm.deriveKeyFromPassword(
+      password: password,
+      nonce: base64Decode(salt),
+    );
+    return base64Encode(await key.extractBytes());
+  }
+
+  Future<bool> signIn(String email, String password) async {
+    if (!hasPassword || email.trim().toLowerCase() != _email?.toLowerCase()) {
+      return false;
+    }
+    final candidate = await _hashPassword(password, _passwordSalt!);
+    var difference = candidate.length ^ _passwordHash!.length;
+    for (var i = 0; i < candidate.length && i < _passwordHash!.length; i++) {
+      difference |= candidate.codeUnitAt(i) ^ _passwordHash!.codeUnitAt(i);
+    }
+    if (difference != 0) return false;
+    await _save(_name, _email, true);
+    return true;
+  }
+
   bool _active = false;
   String? get name => _active ? _name : null;
   String? get email => _active ? _email : null;
   bool get isSignedIn => _active;
 
-  Future<void> register(String name, {String? email}) async {
+  Future<void> register(
+    String name, {
+    String? email,
+    int? age,
+    String? password,
+  }) async {
+    if (hasPassword && !_active) throw StateError('Sign in first');
+    if (age != null && (age < 1 || age > 120)) {
+      throw ArgumentError.value(age, 'age');
+    }
+    if (password != null &&
+        (password.length < 8 ||
+            password.length > 128 ||
+            password.trim().isEmpty)) {
+      throw ArgumentError('Password must contain 8–128 characters');
+    }
+    String? hash;
+    String? salt;
+    if (password != null) {
+      final random = Random.secure();
+      salt = base64Encode(List<int>.generate(16, (_) => random.nextInt(256)));
+      hash = await _hashPassword(password, salt);
+    }
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
-    await _save(trimmed, email?.trim() ?? _email, true);
+    await _save(
+      trimmed,
+      email?.trim() ?? _email,
+      true,
+      age: age,
+      hash: hash,
+      salt: salt,
+    );
   }
 
   Future<void> signOut() => _save(_name, _email, false);
 
-  Future<void> _save(String? name, String? email, bool active) async {
+  Future<void> _save(
+    String? name,
+    String? email,
+    bool active, {
+    int? age,
+    String? hash,
+    String? salt,
+  }) async {
     final saved = await _preferences?.setString(
       'user_profile',
-      jsonEncode({'name': name, 'email': email, 'active': active}),
+      jsonEncode({
+        'name': name,
+        'email': email,
+        'active': active,
+        'age': age ?? _age,
+        'passwordHash': hash ?? _passwordHash,
+        'passwordSalt': salt ?? _passwordSalt,
+      }),
     );
     if (saved == false) throw StateError('Could not save profile');
+    _age = age ?? _age;
+    _passwordHash = hash ?? _passwordHash;
+    _passwordSalt = salt ?? _passwordSalt;
     _name = name;
     _email = email;
     _active = active;
