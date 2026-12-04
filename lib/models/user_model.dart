@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 import 'dart:ui' as ui;
@@ -8,7 +10,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scoped_model/scoped_model.dart';
 
 class UserModel extends Model {
-  UserModel([this._preferences]) {
+  UserModel([this._preferences, this._auth]) {
+    if (_auth != null) {
+      _syncFirebaseUser();
+      _authSubscription = _auth.userChanges().listen((_) {
+        _syncFirebaseUser();
+        notifyListeners();
+      });
+      return;
+    }
     final avatar = _preferences?.getString('profile_avatar');
     if (avatars.containsKey(avatar)) _avatar = avatar;
     if (avatar != null && avatar.startsWith('photo:')) {
@@ -40,6 +50,39 @@ class UserModel extends Model {
       _name = _preferences?.getString('user_name');
       _active = _name != null;
     }
+  }
+
+  final FirebaseAuth? _auth;
+  StreamSubscription<User?>? _authSubscription;
+  bool get usesFirebase => _auth != null;
+  String get _avatarKey => usesFirebase
+      ? 'profile_avatar_${_auth!.currentUser?.uid ?? 'guest'}'
+      : 'profile_avatar';
+
+  void _syncFirebaseUser() {
+    final user = _auth!.currentUser;
+    _active = user != null;
+    _name = user?.displayName;
+    _email = user?.email;
+    _age = user == null
+        ? null
+        : _preferences?.getInt('profile_age_${user.uid}');
+    _avatar = null;
+    _avatarPhoto = null;
+    final avatar = _preferences?.getString(_avatarKey);
+    if (avatars.containsKey(avatar)) _avatar = avatar;
+    if (avatar != null && avatar.startsWith('photo:')) {
+      try {
+        final bytes = base64Decode(avatar.substring(6));
+        if (bytes.length <= 300000) _avatarPhoto = bytes;
+      } on FormatException {
+        // Ignore damaged local thumbnails.
+      }
+    }
+  }
+
+  void close() {
+    _authSubscription?.cancel();
   }
 
   static const avatars = {
@@ -106,7 +149,7 @@ class UserModel extends Model {
       if (data == null) throw StateError('Could not decode photo');
       final bytes = data.buffer.asUint8List();
       final saved = await _preferences?.setString(
-        'profile_avatar',
+        _avatarKey,
         'photo:${base64Encode(bytes)}',
       );
       if (saved == false) throw StateError('Could not save avatar');
@@ -142,8 +185,8 @@ class UserModel extends Model {
       throw ArgumentError.value(value, 'avatar');
     }
     final saved = value == null
-        ? await _preferences?.remove('profile_avatar')
-        : await _preferences?.setString('profile_avatar', value);
+        ? await _preferences?.remove(_avatarKey)
+        : await _preferences?.setString(_avatarKey, value);
     if (saved == false) throw StateError('Could not save avatar');
     _avatar = value;
     _avatarPhoto = null;
@@ -157,7 +200,9 @@ class UserModel extends Model {
   String? _passwordHash;
   String? _passwordSalt;
   int? get age => _active ? _age : null;
-  bool get hasPassword => _passwordHash != null && _passwordSalt != null;
+  bool get hasPassword => usesFirebase
+      ? isSignedIn
+      : _passwordHash != null && _passwordSalt != null;
   static final _passwordAlgorithm = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
     iterations: 600000,
@@ -173,6 +218,27 @@ class UserModel extends Model {
   }
 
   Future<bool> signIn(String email, String password) async {
+    if (_auth != null) {
+      try {
+        await _auth.signInWithEmailAndPassword(
+          email: email.trim(),
+          password: password,
+        );
+        _syncFirebaseUser();
+        notifyListeners();
+        return true;
+      } on FirebaseAuthException catch (error) {
+        if ([
+          'invalid-credential',
+          'wrong-password',
+          'user-not-found',
+          'invalid-login-credentials',
+        ].contains(error.code)) {
+          return false;
+        }
+        rethrow;
+      }
+    }
     if (!hasPassword || email.trim().toLowerCase() != _email?.toLowerCase()) {
       return false;
     }
@@ -207,6 +273,33 @@ class UserModel extends Model {
             password.trim().isEmpty)) {
       throw ArgumentError('Password must contain 8–128 characters');
     }
+    if (_auth != null) {
+      final trimmed = name.trim();
+      if (trimmed.isEmpty) return;
+      var user = _auth.currentUser;
+      if (user == null) {
+        if (email == null || password == null) {
+          throw ArgumentError('Email and password are required');
+        }
+        user = (await _auth.createUserWithEmailAndPassword(
+          email: email.trim(),
+          password: password,
+        )).user!;
+      } else if (password != null) {
+        await user.updatePassword(password);
+      }
+      await user.updateDisplayName(trimmed);
+      if (age != null) {
+        final saved = await _preferences?.setInt(
+          'profile_age_${user.uid}',
+          age,
+        );
+        if (saved == false) throw StateError('Could not save age');
+      }
+      _syncFirebaseUser();
+      notifyListeners();
+      return;
+    }
     String? hash;
     String? salt;
     if (password != null) {
@@ -226,7 +319,15 @@ class UserModel extends Model {
     );
   }
 
-  Future<void> signOut() => _save(_name, _email, false);
+  Future<void> signOut() async {
+    if (_auth != null) {
+      await _auth.signOut();
+      _syncFirebaseUser();
+      notifyListeners();
+    } else {
+      await _save(_name, _email, false);
+    }
+  }
 
   Future<void> _save(
     String? name,

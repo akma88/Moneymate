@@ -48,7 +48,9 @@ class ProfileScreen extends StatelessWidget {
                       Text(
                         user.email?.isNotEmpty == true
                             ? user.email!
-                            : s.text('Local profile'),
+                            : s.text(
+                                user.usesFirebase ? 'Profile' : 'Local profile',
+                              ),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: colors.onSurfaceVariant),
                       ),
@@ -69,6 +71,14 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (!user.isSignedIn && !user.hasPassword)
+                        TextButton(
+                          onPressed: () => _open(
+                            context,
+                            const RegistrationScreen(signIn: true),
+                          ),
+                          child: Text(s.text('Sign in')),
+                        ),
                     ],
                   ),
                 ),
@@ -166,7 +176,11 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      s.text('Local profile only. Email is not verified.'),
+                      s.text(
+                        user.usesFirebase
+                            ? 'Account sign-in uses Firebase. Transactions stay on this device and are shared between accounts.'
+                            : 'Local profile only. Email is not verified.',
+                      ),
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
                         fontSize: 12,

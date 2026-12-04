@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:scoped_model/scoped_model.dart';
 import 'app_settings.dart';
 import 'models/user_model.dart';
 import 'widgets/profile_avatar.dart';
 
 class RegistrationScreen extends StatefulWidget {
-  const RegistrationScreen({super.key});
+  const RegistrationScreen({super.key, this.signIn = false});
+  final bool signIn;
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
 }
@@ -22,13 +24,17 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   bool _hideConfirm = true;
   late bool _signIn;
   late bool _hasPassword;
+  late bool _usesFirebase;
+  late bool _editing;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     final user = ScopedModel.of<UserModel>(context);
-    _signIn = user.hasPassword && !user.isSignedIn;
+    _usesFirebase = user.usesFirebase;
+    _editing = user.isSignedIn;
+    _signIn = widget.signIn || (user.hasPassword && !user.isSignedIn);
     _hasPassword = user.hasPassword;
     _age.text = user.age?.toString() ?? '';
     _name.text = user.name ?? '';
@@ -59,7 +65,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         if (!success) {
           setState(() {
             _saving = false;
-            _error = 'Incorrect email or password';
+            _error = user.usesFirebase || user.hasPassword
+                ? 'Incorrect email or password'
+                : 'No account on this device. Create a profile first.';
           });
           return;
         }
@@ -72,6 +80,24 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         );
       }
       if (mounted) Navigator.pop(context);
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = switch (error.code) {
+          'email-already-in-use' =>
+            'This email is already registered. Sign in.',
+          'invalid-email' => 'Please enter a valid email',
+          'weak-password' => 'Choose a stronger password',
+          'network-request-failed' => 'Check your internet connection',
+          'too-many-requests' => 'Too many attempts. Please try again later.',
+          'user-disabled' => 'This account has been disabled',
+          'requires-recent-login' =>
+            'Sign out and sign in again to change your password.',
+          'operation-not-allowed' => 'Email sign-in is not enabled yet',
+          _ => 'Could not save. Please try again.',
+        };
+      });
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
@@ -91,7 +117,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final s = AppSettings.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.text(_signIn ? 'Sign in' : 'Local profile')),
+        title: Text(
+          s.text(
+            _signIn
+                ? 'Sign in'
+                : _usesFirebase
+                ? (_editing ? 'Edit profile' : 'Create your account')
+                : 'Local profile',
+          ),
+        ),
       ),
       body: Form(
         key: _form,
@@ -119,6 +153,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               key: const ValueKey('profile-email'),
               enabled: !_saving,
               controller: _email,
+              readOnly: _usesFirebase && _editing,
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               decoration: InputDecoration(
@@ -246,10 +281,29 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 ),
               ),
             ),
+            if (!_hasPassword && !_editing)
+              TextButton(
+                onPressed: _saving
+                    ? null
+                    : () {
+                        setState(() {
+                          _signIn = !_signIn;
+                          _error = null;
+                          _password.clear();
+                          _confirm.clear();
+                          _hidePassword = true;
+                          _hideConfirm = true;
+                        });
+                        _form.currentState?.reset();
+                      },
+                child: Text(s.text(_signIn ? 'Create a profile' : 'Sign in')),
+              ),
             const SizedBox(height: 16),
             Text(
               s.text(
-                'The password protects profile sign-in only, not access to transactions. It cannot be recovered by email.',
+                _usesFirebase
+                    ? 'Account sign-in uses Firebase. Transactions stay on this device and are shared between accounts.'
+                    : 'The password protects profile sign-in only, not access to transactions. It cannot be recovered by email.',
               ),
             ),
           ],

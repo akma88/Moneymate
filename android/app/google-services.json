@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "807147486614",
+    "project_id": "moneymate-nametak-20261204",
+    "storage_bucket": "moneymate-nametak-20261204.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:807147486614:android:39e52962dee4a1422db1b7",
+        "android_client_info": {
+          "package_name": "com.example.moneymate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDi9dAy_BobxyDmkuTHZxmyBX-b165GSu8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

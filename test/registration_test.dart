@@ -9,6 +9,44 @@ import 'package:moneymate/models/user_model.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('Sign in before registration shows an error and offers signup', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(MoneyMateApp(preferences: prefs));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('profile-name')), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-email')),
+      'unknown@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-password')),
+      'some-password',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No account on this device. Create a profile first.'),
+      findsOneWidget,
+    );
+    expect(UserModel(prefs).isSignedIn, isFalse);
+    expect(prefs.getString('user_profile'), isNull);
+    await tester.tap(find.text('Create a profile'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('profile-name')), findsOneWidget);
+    expect(
+      find.text('No account on this device. Create a profile first.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Registration validates age and confirmation on a narrow screen',
     (tester) async {
@@ -65,6 +103,10 @@ void main() {
       expect(UserModel(prefs).age, 21);
       await user.signOut();
       final restored = UserModel(prefs);
+      expect(
+        await restored.signIn('unknown@example.com', 'private-password'),
+        isFalse,
+      );
       expect(await restored.signIn('a@example.com', 'incorrect'), isFalse);
       expect(restored.isSignedIn, isFalse);
       await expectLater(

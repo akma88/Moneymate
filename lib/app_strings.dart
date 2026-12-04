@@ -1,6 +1,18 @@
 // App-owned labels; stored transaction categories remain language independent.
 const appTranslations = <String, Map<String, String>>{
   "ru": {
+    "This email is already registered. Sign in.":
+        "Этот email уже зарегистрирован. Войдите в аккаунт.",
+    "Choose a stronger password": "Придумайте более надёжный пароль",
+    "Check your internet connection": "Проверьте подключение к интернету",
+    "Too many attempts. Please try again later.":
+        "Слишком много попыток. Попробуйте позже.",
+    "This account has been disabled": "Этот аккаунт отключён",
+    "Sign out and sign in again to change your password.":
+        "Чтобы изменить пароль, выйдите и войдите снова.",
+    "Email sign-in is not enabled yet": "Вход по email пока не включён",
+    "Account sign-in uses Firebase. Transactions stay on this device and are shared between accounts.":
+        "Вход в аккаунт работает через Firebase. Операции хранятся на этом устройстве и доступны из всех аккаунтов.",
     "Age": "Возраст",
     "Enter an age from 1 to 120": "Введите возраст от 1 до 120",
     "New password (optional)": "Новый пароль (необязательно)",
@@ -9,6 +21,8 @@ const appTranslations = <String, Map<String, String>>{
     "Hide password": "Скрыть пароль",
     "Confirm password": "Подтвердите пароль",
     "Incorrect email or password": "Неверный email или пароль",
+    "No account on this device. Create a profile first.":
+        "На этом устройстве нет аккаунта. Сначала зарегистрируйтесь.",
     "Sign in": "Войти",
     "The password protects profile sign-in only, not access to transactions. It cannot be recovered by email.":
         "Пароль нужен только для входа в профиль и не закрывает доступ к операциям. Восстановить его по email нельзя.",
@@ -260,6 +274,18 @@ const appTranslations = <String, Map<String, String>>{
         "Создавая аккаунт, вы соглашаетесь ответственно использовать MoneyMate.",
   },
   "kk": {
+    "This email is already registered. Sign in.":
+        "Бұл email тіркелген. Аккаунтыңызға кіріңіз.",
+    "Choose a stronger password": "Күрделірек құпиясөз таңдаңыз",
+    "Check your internet connection": "Интернет байланысын тексеріңіз",
+    "Too many attempts. Please try again later.":
+        "Әрекет тым көп. Кейінірек қайталап көріңіз.",
+    "This account has been disabled": "Бұл аккаунт өшірілген",
+    "Sign out and sign in again to change your password.":
+        "Құпиясөзді өзгерту үшін аккаунттан шығып, қайта кіріңіз.",
+    "Email sign-in is not enabled yet": "Email арқылы кіру әлі қосылмаған",
+    "Account sign-in uses Firebase. Transactions stay on this device and are shared between accounts.":
+        "Аккаунтқа кіру Firebase арқылы жұмыс істейді. Операциялар осы құрылғыда сақталады және барлық аккаунттарға қолжетімді.",
     "Age": "Жас",
     "Enter an age from 1 to 120": "1 мен 120 аралығындағы жасты енгізіңіз",
     "New password (optional)": "Жаңа құпиясөз (міндетті емес)",
@@ -268,6 +294,8 @@ const appTranslations = <String, Map<String, String>>{
     "Hide password": "Құпиясөзді жасыру",
     "Confirm password": "Құпиясөзді растаңыз",
     "Incorrect email or password": "Email немесе құпиясөз қате",
+    "No account on this device. Create a profile first.":
+        "Бұл құрылғыда аккаунт жоқ. Алдымен тіркеліңіз.",
     "Sign in": "Кіру",
     "The password protects profile sign-in only, not access to transactions. It cannot be recovered by email.":
         "Құпиясөз тек профильге кіру үшін қажет, операцияларға қолжетімділікті шектемейді. Оны email арқылы қалпына келтіру мүмкін емес.",

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'firebase_options.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:scoped_model/scoped_model.dart';
@@ -15,20 +18,28 @@ import 'models/user_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   final preferences = await SharedPreferences.getInstance();
-  runApp(MoneyMateApp(preferences: preferences));
+  runApp(MoneyMateApp(preferences: preferences, auth: FirebaseAuth.instance));
 }
 
 class MoneyMateApp extends StatefulWidget {
-  const MoneyMateApp({super.key, this.preferences});
+  const MoneyMateApp({super.key, this.preferences, this.auth});
   final SharedPreferences? preferences;
+  final FirebaseAuth? auth;
 
   @override
   State<MoneyMateApp> createState() => _MoneyMateAppState();
 }
 
 class _MoneyMateAppState extends State<MoneyMateApp> {
-  late final _user = UserModel(widget.preferences);
+  late final _user = UserModel(widget.preferences, widget.auth);
+
+  @override
+  void dispose() {
+    _user.close();
+    super.dispose();
+  }
 
   @override
   void initState() {

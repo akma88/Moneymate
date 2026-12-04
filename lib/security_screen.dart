@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:scoped_model/scoped_model.dart';
+import 'models/user_model.dart';
 import 'app_settings.dart';
 import 'models/settings_model.dart';
 
@@ -108,7 +110,9 @@ class _SecurityScreenState extends State<SecurityScreen> {
           const SizedBox(height: 8),
           Text(
             s.text(
-              'No cloud sync or verified account. Local storage is not an encrypted vault. Removing the app may remove its data.',
+              ScopedModel.of<UserModel>(context).usesFirebase
+                  ? 'Account sign-in uses Firebase. Transactions stay on this device and are shared between accounts.'
+                  : 'No cloud sync or verified account. Local storage is not an encrypted vault. Removing the app may remove its data.',
             ),
           ),
         ],
